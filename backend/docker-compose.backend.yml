@@ -1,0 +1,35 @@
+services:
+
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    restart: always
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: kavin
+      MONGO_INITDB_ROOT_PASSWORD: password
+
+    volumes:
+      - mongo-data:/data/db
+
+    networks:
+      - app-network
+
+  backend:
+    build: .
+    container_name: backend
+    ports:
+      - "5000:5000"
+
+    environment:
+      MONGO_URI: mongodb://kavin:password@mongo:27017/mydb?authSource=admin
+
+    networks:
+      - app-network
+
+volumes:
+  mongo-data:
+
+networks:
+  app-network:
+    external: true
