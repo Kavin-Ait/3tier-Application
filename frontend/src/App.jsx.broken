@@ -1,0 +1,226 @@
+import { useState } from "react";
+
+function App() {
+  const [mode, setMode] = useState("register");
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [message, setMessage] = useState("");
+
+  const API_URL = "http://13.200.250.69:5000";
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+
+    try {
+          "Content-Type": "application/json",
+        },
+          email,
+          password,
+        }),
+      });
+
+      if (response.ok) {
+        setEmail("");
+        setPassword("");
+      } else {
+        setMessage(data.message || "Login failed");
+      }
+    } catch (error) {
+      console.error(error);
+      setMessage("Backend connection failed");
+    }
+  };
+
+  return (
+    <div>
+      {mode === "register" ? (
+        <>
+          <h1>User Registration</h1>
+
+          <form onSubmit={handleRegister}>
+            <div>
+              <label>Name: </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+        setMessage(`Login successful! Welcome ${data.user.name}`);
+                required
+
+
+              />
+            </div>
+      const data = await response.json();
+
+            <br />
+        body: JSON.stringify({
+        method: "POST",
+
+        headers: {
+            <div>
+              <label>Email: </label>
+              <input
+      const response = await fetch(`${API_URL}/api/login`, {
+  };
+                type="email"
+
+  const handleLogin = async (e) => {
+                value={email}
+    e.preventDefault();
+                onChange={(e) => setEmail(e.target.value)}
+
+    try {
+                required
+              />
+    }
+            </div>
+
+      const response = await fetch(`${API_URL}/api/users`, {
+      setMessage("Backend connection failed");
+            <br />
+
+            <div>
+        method: "POST",
+      console.error(error);
+              <label>Password: </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+        headers: {
+                required
+                minLength="6"
+          "Content-Type": "application/json",
+        },
+              />
+    } catch (error) {
+            </div>
+
+            <br />
+        body: JSON.stringify({
+          name,
+
+            <button type="submit">Register</button>
+          email,
+      }
+          </form>
+          password,
+
+          <br />
+        }),
+      });
+
+
+          <button
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage("Registration successful! You can now login.");
+            type="button"
+
+            onClick={() => {
+        setName("");
+        setEmail("");
+              setMode("login");
+        setPassword("");
+              setMessage("");
+              setName("");
+
+        setMode("login");
+              setEmail("");
+              setPassword("");
+      } else {
+        setMessage(data.message || "Registration failed");
+            }}
+          >
+
+            Already have an account? Login
+
+          </button>
+        </>
+
+      ) : (
+        <>
+
+          <h1>User Login</h1>
+
+
+          <form onSubmit={handleLogin}>
+            <div>
+              <label>Email: </label>
+
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+
+                required
+              />
+            </div>
+
+
+            <br />
+
+
+            <div>
+              <label>Password: </label>
+              <input
+
+                type="password"
+
+                value={password}
+
+                onChange={(e) => setPassword(e.target.value)}
+
+                required
+              />
+            </div>
+
+
+            <br />
+
+
+            <button type="submit">Login</button>
+          </form>
+
+
+          <br />
+
+
+          <button
+            type="button"
+
+            onClick={() => {
+              setMode("register");
+
+              setMessage("");
+
+              setEmail("");
+              setPassword("");
+
+            }}
+
+          >
+
+            New user? Register
+          </button>
+
+        </>
+
+      )}
+
+
+      <p>{message}</p>
+
+    </div>
+
+  );
+}
+
+
+export default App;
+
+

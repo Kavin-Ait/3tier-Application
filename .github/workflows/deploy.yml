@@ -1,34 +1,219 @@
-name: 3-Tier Docker CI/CD
+name: 3-Tier Docker CI/CD Deployment
 
 on:
   push:
     branches:
-      - future
       - main
 
-  pull_request:
-    branches:
-      - main
+permissions:
+  contents: read
+
+env:
+  BASE_DIR: ${{ vars.BASE_DIR }}
+  FETCH_DIR: ${{ vars.FETCH_DIR }}
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source code
+
+      # =========================
+      # 1. Checkout Repository
+      # =========================
+
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
 
-      - name: Build Frontend Docker Image
-        run: docker build -t 3tier-frontend ./frontend
+      # =========================
+      # 2. Setup SSH
+      # =========================
 
-      - name: Build Backend Docker Image
-        run: docker build -t 3tier-backend ./backend
-
-      - name: Validate Docker Compose Files
+      - name: Setup SSH
         run: |
-          docker compose -f frontend/docker-compose.frontend.yml config
-          docker compose -f backend/docker-compose.backend.yml config
-          docker compose -f database/docker-compose.db.yml config
+          mkdir -p ~/.ssh
+
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/id_ed25519
+
+          chmod 600 ~/.ssh/id_ed25519
+
+          ssh-keyscan -p ${{ secrets.SERVER_PORT }} \
+            -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+
+
+      # =========================
+      # 3. Pull Latest Main Code
+      # =========================
+
+      - name: Update App Server
+        run: |
+          ssh -tt \
+            -o StrictHostKeyChecking=no \
+            -i ~/.ssh/id_ed25519 \
+            -p ${{ secrets.SERVER_PORT }} \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
+
+            set -e
+
+            echo "Connected to App Server"
+
+            cd $BASE_DIR/$FETCH_DIR
+
+            git config --global --add safe.directory $BASE_DIR/$FETCH_DIR
+
+            echo "Fetching latest main branch..."
+
+            git fetch origin main
+
+            git checkout main
+
+            git reset --hard origin/main
+
+            echo "Latest commit:"
+            git log -1 --oneline
+
+            echo "Source code updated successfully"
+
+            exit 0
+          EOF
+
+
+      # =========================
+      # 4. Build Frontend
+      # =========================
+
+      - name: Build Frontend
+        run: |
+          ssh -tt \
+            -o StrictHostKeyChecking=no \
+            -i ~/.ssh/id_ed25519 \
+            -p ${{ secrets.SERVER_PORT }} \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
+
+            set -e
+
+            echo "Building Frontend..."
+
+            cd $BASE_DIR/$FETCH_DIR/frontend
+
+            docker compose \
+              -f docker-compose.frontend.yml \
+              build --no-cache
+
+            echo "Frontend build completed"
+
+            exit 0
+          EOF
+
+
+      # =========================
+      # 5. Build Backend
+      # =========================
+
+      - name: Build Backend
+        run: |
+          ssh -tt \
+            -o StrictHostKeyChecking=no \
+            -i ~/.ssh/id_ed25519 \
+            -p ${{ secrets.SERVER_PORT }} \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
+
+            set -e
+
+            echo "Building Backend..."
+
+            cd $BASE_DIR/$FETCH_DIR/backend
+
+            docker compose \
+              -f docker-compose.backend.yml \
+              build --no-cache
+
+            echo "Backend build completed"
+
+            exit 0
+          EOF
+
+
+      # =========================
+      # 6. Restart Frontend
+      # =========================
+
+      - name: Restart Frontend
+        run: |
+          ssh -tt \
+            -o StrictHostKeyChecking=no \
+            -i ~/.ssh/id_ed25519 \
+            -p ${{ secrets.SERVER_PORT }} \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
+
+            set -e
+
+            echo "Restarting Frontend..."
+
+            cd $BASE_DIR/$FETCH_DIR/frontend
+
+            docker compose \
+              -f docker-compose.frontend.yml \
+              up -d
+
+            echo "Frontend restarted successfully"
+
+            exit 0
+          EOF
+
+
+      # =========================
+      # 7. Restart Backend
+      # =========================
+
+      - name: Restart Backend
+        run: |
+          ssh -tt \
+            -o StrictHostKeyChecking=no \
+            -i ~/.ssh/id_ed25519 \
+            -p ${{ secrets.SERVER_PORT }} \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
+
+            set -e
+
+            echo "Restarting Backend..."
+
+            cd $BASE_DIR/$FETCH_DIR/backend
+
+            docker compose \
+              -f docker-compose.backend.yml \
+              up -d
+
+            echo "Backend restarted successfully"
+
+            exit 0
+          EOF
+
+
+      # =========================
+      # 8. Verify Deployment
+      # =========================
+
+      - name: Verify Deployment
+        run: |
+          ssh -tt \
+            -o StrictHostKeyChecking=no \
+            -i ~/.ssh/id_ed25519 \
+            -p ${{ secrets.SERVER_PORT }} \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
+
+            set -e
+
+            echo "Checking running containers..."
+
+            docker ps
+
+            echo "Checking Backend logs..."
+
+            docker logs --tail 20 backend
+
+            echo "Deployment completed successfully"
+
+            exit 0
+          EOF
