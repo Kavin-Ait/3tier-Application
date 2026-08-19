@@ -43,12 +43,12 @@ jobs:
 
 
       # =========================
-      # 3. Pull Latest Main Code
+      # 3. Update App Server
       # =========================
 
       - name: Update App Server
         run: |
-          ssh -tt \
+          ssh \
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
@@ -71,7 +71,8 @@ jobs:
             git reset --hard origin/main
 
             echo "Latest commit:"
-            git log -1 --oneline
+
+            git --no-pager log -1 --oneline
 
             echo "Source code updated successfully"
 
@@ -85,7 +86,7 @@ jobs:
 
       - name: Build Frontend
         run: |
-          ssh -tt \
+          ssh \
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
@@ -113,7 +114,7 @@ jobs:
 
       - name: Build Backend
         run: |
-          ssh -tt \
+          ssh \
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
@@ -141,7 +142,7 @@ jobs:
 
       - name: Restart Frontend
         run: |
-          ssh -tt \
+          ssh \
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
@@ -169,7 +170,7 @@ jobs:
 
       - name: Restart Backend
         run: |
-          ssh -tt \
+          ssh \
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
@@ -197,7 +198,7 @@ jobs:
 
       - name: Verify Deployment
         run: |
-          ssh -tt \
+          ssh \
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
