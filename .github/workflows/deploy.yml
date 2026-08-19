@@ -18,13 +18,7 @@ jobs:
 
     steps:
 
-      # 1. Checkout Repository
-
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-
-      # 2. Setup SSH
+      # 1. Setup SSH
 
       - name: Setup SSH
         run: |
@@ -39,7 +33,7 @@ jobs:
             -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
 
 
-      # 3. Update App Server
+      # 2. Update App Server
 
       - name: Update App Server
         run: |
@@ -51,16 +45,14 @@ jobs:
             "set -e && \
              cd $BASE_DIR/$FETCH_DIR && \
              git config --global --add safe.directory $BASE_DIR/$FETCH_DIR && \
-             echo 'Fetching latest main branch...' && \
-             git fetch origin main && \
-             git checkout main && \
-             git reset --hard origin/main && \
+             echo 'Pulling latest main branch...' && \
+             git pull --ff-only origin main && \
              echo 'Latest commit:' && \
              git --no-pager log -1 --oneline && \
              echo 'Source code updated successfully'"
 
 
-      # 4. Build Frontend
+      # 3. Build Frontend
 
       - name: Build Frontend
         run: |
@@ -78,7 +70,7 @@ jobs:
              echo 'Frontend build completed successfully'"
 
 
-      # 5. Build Backend
+      # 4. Build Backend
 
       - name: Build Backend
         run: |
@@ -96,7 +88,7 @@ jobs:
              echo 'Backend build completed successfully'"
 
 
-      # 6. Restart Frontend
+      # 5. Restart Frontend
 
       - name: Restart Frontend
         run: |
@@ -114,7 +106,7 @@ jobs:
              echo 'Frontend restarted successfully'"
 
 
-      # 7. Restart Backend
+      # 6. Restart Backend
 
       - name: Restart Backend
         run: |
@@ -132,7 +124,7 @@ jobs:
              echo 'Backend restarted successfully'"
 
 
-      # 8. Verify Deployment
+      # 7. Verify Deployment
 
       - name: Verify Deployment
         run: |
