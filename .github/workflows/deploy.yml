@@ -18,17 +18,13 @@ jobs:
 
     steps:
 
-      # =========================
       # 1. Checkout Repository
-      # =========================
 
       - name: Checkout Repository
         uses: actions/checkout@v4
 
 
-      # =========================
       # 2. Setup SSH
-      # =========================
 
       - name: Setup SSH
         run: |
@@ -38,13 +34,12 @@ jobs:
 
           chmod 600 ~/.ssh/id_ed25519
 
-          ssh-keyscan -p ${{ secrets.SERVER_PORT }} \
+          ssh-keyscan \
+            -p ${{ secrets.SERVER_PORT }} \
             -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
 
 
-      # =========================
       # 3. Update App Server
-      # =========================
 
       - name: Update App Server
         run: |
@@ -52,37 +47,20 @@ jobs:
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
-
-            set -e
-
-            echo "Connected to App Server"
-
-            cd $BASE_DIR/$FETCH_DIR
-
-            git config --global --add safe.directory $BASE_DIR/$FETCH_DIR
-
-            echo "Fetching latest main branch..."
-
-            git fetch origin main
-
-            git checkout main
-
-            git reset --hard origin/main
-
-            echo "Latest commit:"
-
-            git --no-pager log -1 --oneline
-
-            echo "Source code updated successfully"
-
-            exit 0
-          EOF
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "set -e && \
+             cd $BASE_DIR/$FETCH_DIR && \
+             git config --global --add safe.directory $BASE_DIR/$FETCH_DIR && \
+             echo 'Fetching latest main branch...' && \
+             git fetch origin main && \
+             git checkout main && \
+             git reset --hard origin/main && \
+             echo 'Latest commit:' && \
+             git --no-pager log -1 --oneline && \
+             echo 'Source code updated successfully'"
 
 
-      # =========================
       # 4. Build Frontend
-      # =========================
 
       - name: Build Frontend
         run: |
@@ -90,27 +68,17 @@ jobs:
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
-
-            set -e
-
-            echo "Building Frontend..."
-
-            cd $BASE_DIR/$FETCH_DIR/frontend
-
-            docker compose \
-              -f docker-compose.frontend.yml \
-              build --no-cache
-
-            echo "Frontend build completed"
-
-            exit 0
-          EOF
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "set -e && \
+             cd $BASE_DIR/$FETCH_DIR/frontend && \
+             echo 'Building Frontend...' && \
+             docker compose \
+               -f docker-compose.frontend.yml \
+               build --no-cache && \
+             echo 'Frontend build completed successfully'"
 
 
-      # =========================
       # 5. Build Backend
-      # =========================
 
       - name: Build Backend
         run: |
@@ -118,27 +86,17 @@ jobs:
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
-
-            set -e
-
-            echo "Building Backend..."
-
-            cd $BASE_DIR/$FETCH_DIR/backend
-
-            docker compose \
-              -f docker-compose.backend.yml \
-              build --no-cache
-
-            echo "Backend build completed"
-
-            exit 0
-          EOF
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "set -e && \
+             cd $BASE_DIR/$FETCH_DIR/backend && \
+             echo 'Building Backend...' && \
+             docker compose \
+               -f docker-compose.backend.yml \
+               build --no-cache && \
+             echo 'Backend build completed successfully'"
 
 
-      # =========================
       # 6. Restart Frontend
-      # =========================
 
       - name: Restart Frontend
         run: |
@@ -146,27 +104,17 @@ jobs:
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
-
-            set -e
-
-            echo "Restarting Frontend..."
-
-            cd $BASE_DIR/$FETCH_DIR/frontend
-
-            docker compose \
-              -f docker-compose.frontend.yml \
-              up -d
-
-            echo "Frontend restarted successfully"
-
-            exit 0
-          EOF
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "set -e && \
+             cd $BASE_DIR/$FETCH_DIR/frontend && \
+             echo 'Restarting Frontend...' && \
+             docker compose \
+               -f docker-compose.frontend.yml \
+               up -d && \
+             echo 'Frontend restarted successfully'"
 
 
-      # =========================
       # 7. Restart Backend
-      # =========================
 
       - name: Restart Backend
         run: |
@@ -174,27 +122,17 @@ jobs:
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
-
-            set -e
-
-            echo "Restarting Backend..."
-
-            cd $BASE_DIR/$FETCH_DIR/backend
-
-            docker compose \
-              -f docker-compose.backend.yml \
-              up -d
-
-            echo "Backend restarted successfully"
-
-            exit 0
-          EOF
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "set -e && \
+             cd $BASE_DIR/$FETCH_DIR/backend && \
+             echo 'Restarting Backend...' && \
+             docker compose \
+               -f docker-compose.backend.yml \
+               up -d && \
+             echo 'Backend restarted successfully'"
 
 
-      # =========================
       # 8. Verify Deployment
-      # =========================
 
       - name: Verify Deployment
         run: |
@@ -202,19 +140,10 @@ jobs:
             -o StrictHostKeyChecking=no \
             -i ~/.ssh/id_ed25519 \
             -p ${{ secrets.SERVER_PORT }} \
-            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << EOF
-
-            set -e
-
-            echo "Checking running containers..."
-
-            docker ps
-
-            echo "Checking Backend logs..."
-
-            docker logs --tail 20 backend
-
-            echo "Deployment completed successfully"
-
-            exit 0
-          EOF
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "set -e && \
+             echo 'Checking running containers...' && \
+             docker ps && \
+             echo 'Checking Backend logs...' && \
+             docker logs --tail 20 backend && \
+             echo 'Deployment completed successfully'"
