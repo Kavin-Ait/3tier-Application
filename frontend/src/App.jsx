@@ -76,7 +76,7 @@ function App() {
     <div>
       {mode === "register" ? (
         <>
-          <h1>User Registration</h1>
+          <h1>User Registration - CI/CD Test</h1>
 
           <form onSubmit={handleRegister}>
             <div>
