@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 
 const app = express();
 
@@ -9,48 +9,93 @@ app.use(cors());
 app.use(express.json());
 
 const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/mydb';
+const MONGO_URI =
+  process.env.MONGO_URI || 'mongodb://localhost:27017/mydb';
 
 // MongoDB connection
 mongoose.connect(MONGO_URI)
   .then(() => console.log('MongoDB connected'))
   .catch(err => console.log('MongoDB connection error:', err));
 
+
+// =========================
 // User Schema
+// =========================
+
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true
   },
+
   email: {
+    type: String,
+    required: true,
+    unique: true
+  },
+
+  password: {
     type: String,
     required: true
   }
 });
 
-// User Model
 const User = mongoose.model('User', userSchema);
 
+
+// =========================
 // Test API
+// =========================
+
 app.get('/api/test', (req, res) => {
-  res.json({ message: 'Backend working!' });
+  res.json({
+    message: 'Backend working!'
+  });
 });
 
-// Save user API
+
+// =========================
+// Register / Create User
+// =========================
+
 app.post('/api/users', async (req, res) => {
   try {
-    const { name, email } = req.body;
+    const { name, email, password } = req.body;
 
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        message: 'Name, email and password are required'
+      });
+    }
+
+    // Check whether user already exists
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: 'User already exists'
+      });
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Create user
     const user = new User({
       name,
-      email
+      email,
+      password: hashedPassword
     });
 
     const savedUser = await user.save();
 
     res.status(201).json({
-      message: 'User saved successfully',
-      user: savedUser
+      message: 'User registered successfully',
+      user: {
+        id: savedUser._id,
+        name: savedUser.name,
+        email: savedUser.email
+      }
     });
 
   } catch (error) {
@@ -60,6 +105,65 @@ app.post('/api/users', async (req, res) => {
     });
   }
 });
+
+
+// =========================
+// Login
+// =========================
+
+app.post('/api/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        message: 'Email and password are required'
+      });
+    }
+
+    // Find user
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.status(401).json({
+        message: 'Invalid email or password'
+      });
+    }
+
+    // Compare password
+    const passwordMatch = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    if (!passwordMatch) {
+      return res.status(401).json({
+        message: 'Invalid email or password'
+      });
+    }
+
+    // Login successful
+    res.json({
+      message: 'Login successful',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: 'Login error',
+      error: error.message
+    });
+  }
+});
+
+
+// =========================
+// Start Server
+// =========================
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

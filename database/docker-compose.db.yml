@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   mongo:
     image: mongo:6
@@ -7,11 +5,12 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: kavin
       MONGO_INITDB_ROOT_PASSWORD: password
+    ports:
+      - "27017:27017"
     volumes:
       - mongo-data:/data/db
     networks:
       - app-network
-    # NOTE: no "ports:" published here — only reachable inside app-network
 
 networks:
   app-network:
